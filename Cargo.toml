@@ -2,6 +2,12 @@
 name = "application_resolution_changer"
 version = "0.1.0"
 edition = "2024"
+authors = ["Drew Chase <dcmanproductions@gmail.com>"]
+description = "Temporarily changes your display resolution, launches an application, and restores the original resolution when it exits."
+readme = "README.md"
+license = "MIT"
+keywords = ["resolution", "display", "windows", "cli", "monitor"]
+categories = ["command-line-utilities", "os::windows-apis"]
 
 [[bin]]
 name = "arc"
