@@ -47,17 +47,21 @@ Section "Core Application" SecCore
     WriteUninstaller "$INSTDIR\uninstall.exe"
     WriteRegStr HKCU "${REG_KEY}" "InstallPath" "$INSTDIR"
 
-    ; Add $INSTDIR to the user PATH if not already present.
-    ; WordFind with ";$INSTDIR;" as the delimiter and "E+1" returns an error
-    ; (sets the ErrorFlag) when the search string is not found.
+    ; Append $INSTDIR to the user PATH if not already present.
+    ; IMPORTANT: PATH must be written back as REG_EXPAND_SZ (WriteRegExpandStr),
+    ; not REG_SZ. Rewriting it as REG_SZ stops Windows from expanding existing
+    ; %VAR% entries (e.g. %USERPROFILE%\...), which silently breaks them.
+    ; WordFind with "E+1" sets the error flag when $INSTDIR is not found.
     ReadRegStr $0 HKCU "Environment" "PATH"
-    ClearErrors
-    ${WordFind} "$0" "$INSTDIR" "E+1" $1
-    ${If} ${Errors}
-        ${If} $0 == ""
-            WriteRegStr HKCU "Environment" "PATH" "$INSTDIR"
-        ${Else}
-            WriteRegStr HKCU "Environment" "PATH" "$0;$INSTDIR"
+    ${If} $0 == ""
+        ; No existing user PATH — create it with just our directory.
+        WriteRegExpandStr HKCU "Environment" "PATH" "$INSTDIR"
+    ${Else}
+        ClearErrors
+        ${WordFind} "$0" "$INSTDIR" "E+1" $1
+        ${If} ${Errors}
+            ; Not present yet — append, preserving everything already there.
+            WriteRegExpandStr HKCU "Environment" "PATH" "$0;$INSTDIR"
         ${EndIf}
     ${EndIf}
     ; Notify running processes (Explorer, shells) of the environment change
@@ -89,12 +93,13 @@ Section "Uninstall"
     Delete "$INSTDIR\uninstall.exe"
     RMDir "$INSTDIR"
 
-    ; Remove $INSTDIR from the user PATH (handles leading, trailing, and middle positions)
+    ; Remove $INSTDIR from the user PATH (handles leading, trailing, and middle
+    ; positions). Written back as REG_EXPAND_SZ to preserve %VAR% expansion.
     ReadRegStr $0 HKCU "Environment" "PATH"
     ${WordReplace} "$0" ";$INSTDIR" "" "+" $1
     ${WordReplace} "$1" "$INSTDIR;" "" "+" $2
     ${WordReplace} "$2" "$INSTDIR"  "" "+" $3
-    WriteRegStr HKCU "Environment" "PATH" "$3"
+    WriteRegExpandStr HKCU "Environment" "PATH" "$3"
     SendMessage ${HWND_BROADCAST} ${WM_SETTINGCHANGE} 0 "STR:Environment" /TIMEOUT=5000
 
     DeleteRegKey HKCU "${REG_KEY}"
