@@ -1,3 +1,4 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 use crate::arc_args::ARCArgs;
 use crate::winapi::ARC;
 use clap::Parser;
@@ -29,7 +30,11 @@ fn main() -> Result<(), std::io::Error> {
     ARC::set_resolution(args.display, width, height)?;
     let mut cmd = Command::new(args.command.expect("No command was provided"));
     cmd.spawn()?.wait()?;
-    ARC::set_resolution(args.display, start_resolution.width, start_resolution.height)?;
+    ARC::set_resolution(
+        args.display,
+        start_resolution.width,
+        start_resolution.height,
+    )?;
 
     Ok(())
 }
