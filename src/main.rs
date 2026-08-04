@@ -74,13 +74,17 @@ fn run(args: ARCArgs) -> Result<(), Error> {
 
     let start_resolution = ARC::get_display_setting(args.display)?;
     ARC::set_resolution(args.display, width, height)?;
-    let mut cmd = Command::new(command);
-    cmd.spawn()?.wait()?;
-    ARC::set_resolution(
-        args.display,
-        start_resolution.width,
-        start_resolution.height,
-    )?;
+    let status = Command::new(&command)
+        .spawn()
+        .map_err(|e| Error::new(e.kind(), format!("Failed to start '{command}': {e}")))
+        .and_then(|mut child| child.wait());
+
+    // Restore first, then surface any launch failure: leaving the user on the
+    // game's resolution while a dialog waits for them is the worse outcome.
+    let restore = ARC::set_resolution(args.display, start_resolution.width, start_resolution.height);
+
+    status?;
+    restore?;
 
     Ok(())
 }
