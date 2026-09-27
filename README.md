@@ -101,6 +101,11 @@ arc --list-displays --json
 arc --width 1920 --height 1080 "C:\Games\MyGame\game.exe"
 ```
 
+or with steam:
+```
+arc --width 1920 --height 1080 %command%
+```
+
 `arc` switches the primary display to 1920×1080, starts `game.exe`, waits for it to
 close, and then restores your previous resolution.
 
